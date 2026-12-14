@@ -13,6 +13,24 @@ let notes = [];
 let selectedId = null;
 let storageAvailable = true;
 
+function validNotes(value) {
+  if (!Array.isArray(value)) return false;
+  const ids = new Set();
+  return value.every((note) => {
+    if (!note || typeof note.id !== "string" || !note.id || ids.has(note.id) ||
+        typeof note.title !== "string" || typeof note.content !== "string" ||
+        !Number.isFinite(note.createdAt) || !Number.isFinite(note.updatedAt) ||
+        !Number.isFinite(new Date(note.createdAt).getTime()) ||
+        !Number.isFinite(new Date(note.updatedAt).getTime())) return false;
+    ids.add(note.id);
+    return true;
+  });
+}
+
+function newId() {
+  return typeof crypto.randomUUID === "function" ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+}
+
 function showWarning(message) {
   warning.textContent = message;
   warning.hidden = false;
@@ -23,10 +41,7 @@ function loadNotes() {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (raw === null) return;
     const parsed = JSON.parse(raw);
-    if (!Array.isArray(parsed) || !parsed.every((note) =>
-      note && typeof note.id === "string" && typeof note.title === "string" &&
-      typeof note.content === "string" && Number.isFinite(note.createdAt) &&
-      Number.isFinite(note.updatedAt))) {
+    if (!validNotes(parsed)) {
       throw new Error("Invalid notes data");
     }
     notes = parsed;
@@ -60,7 +75,7 @@ function formatDate(timestamp, options) {
 function createNote() {
   const now = Date.now();
   const note = {
-    id: typeof crypto.randomUUID === "function" ? crypto.randomUUID() : `${now}-${Math.random().toString(36).slice(2)}`,
+    id: newId(),
     title: "",
     content: "",
     createdAt: now,
@@ -146,11 +161,89 @@ function updateNote() {
   updateWordCount();
 }
 
+function exportNotes() {
+  const status = $("#backup-status");
+  try {
+    const backup = { format: "tecno-notes", version: 1, exportedAt: new Date().toISOString(), notes };
+    const url = URL.createObjectURL(new Blob([JSON.stringify(backup, null, 2)], { type: "application/json" }));
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `tecno-notes-${new Date().toISOString().slice(0, 10)}.json`;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    status.textContent = "Téléchargement lancé. Conservez le fichier en lieu sûr et copiez-le dans Google Drive si souhaité.";
+  } catch (error) {
+    status.textContent = "Impossible de créer le fichier de sauvegarde.";
+    console.error("Impossible d’exporter les notes :", error);
+  }
+}
+
+async function importNotes(file) {
+  const status = $("#backup-status");
+  let backup;
+  try {
+    backup = JSON.parse(await file.text());
+  } catch (error) {
+    status.textContent = "Impossible de lire ce fichier de sauvegarde.";
+    console.error("Impossible de lire la sauvegarde :", error);
+    return;
+  }
+  if (!backup || backup.format !== "tecno-notes" || backup.version !== 1 || !validNotes(backup.notes)) {
+    status.textContent = "Fichier de sauvegarde invalide. Vos notes n’ont pas été modifiées.";
+    return;
+  }
+  if (!storageAvailable) {
+    status.textContent = "Import impossible : les données existantes ne peuvent pas être lues en sécurité.";
+    return;
+  }
+  const merged = [...notes];
+  const byId = new Map(merged.map((note) => [note.id, note]));
+  let added = 0;
+  for (const note of backup.notes) {
+    const existing = byId.get(note.id);
+    if (!existing) {
+      merged.push(note);
+      byId.set(note.id, note);
+      added++;
+    } else if (existing.title !== note.title || existing.content !== note.content ||
+               existing.createdAt !== note.createdAt || existing.updatedAt !== note.updatedAt) {
+      let id;
+      do { id = newId(); } while (byId.has(id));
+      const copy = { ...note, id, title: `${note.title || "Sans titre"} (sauvegarde)` };
+      merged.push(copy);
+      byId.set(id, copy);
+      added++;
+    }
+  }
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(merged));
+  } catch (error) {
+    status.textContent = "Import impossible : les notes n’ont pas pu être enregistrées. Vos notes actuelles sont conservées.";
+    console.error("Impossible d’enregistrer la sauvegarde importée :", error);
+    return;
+  }
+  notes = merged;
+  saveStatus.textContent = "Enregistré";
+  warning.hidden = true;
+  render();
+  status.textContent = `${added} note${added > 1 ? "s" : ""} importée${added > 1 ? "s" : ""}. Les notes existantes ont été conservées.`;
+}
+
 $("#new-note").addEventListener("click", createNote);
 $("#empty-new-note").addEventListener("click", createNote);
 search.addEventListener("input", renderList);
 title.addEventListener("input", updateNote);
 content.addEventListener("input", updateNote);
+$("#export-notes").addEventListener("click", exportNotes);
+$("#import-notes").addEventListener("click", () => $("#backup-file").click());
+$("#backup-file").addEventListener("change", async (event) => {
+  const input = event.currentTarget;
+  try {
+    if (input.files[0]) await importNotes(input.files[0]);
+  } finally {
+    input.value = "";
+  }
+});
 $("#delete-note").addEventListener("click", () => {
   const note = notes.find((item) => item.id === selectedId);
   if (!note || !window.confirm(`Supprimer « ${note.title.trim() || "Sans titre"} » ? Cette action est irréversible.`)) return;

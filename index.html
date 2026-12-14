@@ -39,7 +39,17 @@
         <div id="note-list" class="note-list" aria-label="Notes"></div>
         <p id="list-empty" class="list-empty" hidden></p>
       </div>
-      <footer class="sidebar-footer"><div class="footer-icon"><svg><use href="#icon-check"/></svg></div><div><strong>Rien ne se perd</strong><span>Enregistré sur cet appareil</span></div></footer>
+      <div class="backup">
+        <p class="list-heading">SAUVEGARDE DE VOS NOTES</p>
+        <div class="backup-actions">
+          <button id="export-notes" type="button">Télécharger une sauvegarde</button>
+          <button id="import-notes" type="button">Importer une sauvegarde</button>
+          <input id="backup-file" class="sr-only" type="file" accept=".json,application/json" tabindex="-1">
+        </div>
+        <p class="backup-help">Conservez le fichier en lieu sûr. Pour une copie en ligne, importez-le manuellement dans <a href="https://drive.google.com/drive/my-drive" target="_blank" rel="noopener noreferrer">Google Drive</a>. Aucune synchronisation automatique.</p>
+        <p id="backup-status" class="backup-status" role="status" aria-live="polite"></p>
+      </div>
+      <footer class="sidebar-footer"><div class="footer-icon"><svg><use href="#icon-check"/></svg></div><div><strong>Stockage local</strong><span>Enregistré sur cet appareil</span></div></footer>
     </aside>
 
     <main class="main">
