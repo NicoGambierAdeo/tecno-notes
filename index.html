@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f8f7f4">
+  <title>Tecno-notes — Vos notes, tout simplement</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <svg class="icon-defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="icon-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="icon-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></symbol>
+    <symbol id="icon-note" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></symbol>
+    <symbol id="icon-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3m3 0-1 13H7L6 7m4 4v5m4-5v5"/></symbol>
+    <symbol id="icon-check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol>
+    <symbol id="icon-arrow" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
+  </svg>
+
+  <div class="app">
+    <aside class="sidebar" aria-label="Liste des notes">
+      <header class="brand">
+        <div class="brand-logo"><img src="tecnomat-logo.svg" alt="Tecnomat"></div>
+        <div><div class="brand-name">Tecno-notes</div><div class="brand-subtitle">VOTRE ESPACE DE NOTES</div></div>
+      </header>
+
+      <div class="sidebar-content">
+        <div class="sidebar-heading"><div><p class="eyebrow">VOTRE ESPACE</p><h1>Mes notes <span id="note-count" class="count">0</span></h1></div></div>
+        <p class="sidebar-description">Un peu de place pour toutes vos idées.</p>
+        <button id="new-note" class="new-button" type="button"><svg><use href="#icon-plus"/></svg> Nouvelle note <span>+</span></button>
+
+        <label class="search">
+          <svg><use href="#icon-search"/></svg>
+          <span class="sr-only">Rechercher une note</span>
+          <input id="search" type="search" placeholder="Rechercher une note..." autocomplete="off">
+        </label>
+        <div class="list-heading"><span>TOUTES LES NOTES</span><span id="list-count">0</span></div>
+        <div id="note-list" class="note-list" aria-label="Notes"></div>
+        <p id="list-empty" class="list-empty" hidden></p>
+      </div>
+      <footer class="sidebar-footer"><div class="footer-icon"><svg><use href="#icon-check"/></svg></div><div><strong>Rien ne se perd</strong><span>Enregistré sur cet appareil</span></div></footer>
+    </aside>
+
+    <main class="main">
+      <div class="topbar"><button id="back" class="back-button" type="button"><svg><use href="#icon-arrow"/></svg> Mes notes</button><span class="topbar-label">UN ESPACE POUR PENSER</span><span class="topbar-decoration">✳</span></div>
+      <div id="storage-warning" class="warning" role="alert" hidden></div>
+      <section id="empty-state" class="empty-state">
+        <div class="empty-illustration" aria-hidden="true"><div class="paper paper-back"></div><div class="paper paper-front"><i></i><i></i><i></i></div><span class="sparkle sparkle-one">✳</span><span class="sparkle sparkle-two">✦</span></div>
+        <p class="eyebrow">À VOUS DE JOUER</p>
+        <h2>Faites de la place<br>à vos idées<span>.</span></h2>
+        <p>Les grandes idées commencent souvent par quelques mots. Capturez les vôtres ici, en toute simplicité.</p>
+        <button id="empty-new-note" class="empty-button" type="button"><svg><use href="#icon-plus"/></svg> Créer une note</button>
+        <div class="empty-hint">VOTRE ESPACE, VOS IDÉES</div>
+      </section>
+
+      <section id="editor" class="editor" aria-label="Éditeur de note" hidden>
+        <div class="editor-toolbar"><div class="editor-breadcrumb">MES NOTES <span>/</span> <strong>NOTE</strong></div><div class="editor-actions"><span id="save-status" class="save-status" role="status"><svg><use href="#icon-check"/></svg> Enregistré</span><button id="delete-note" class="icon-button" type="button" aria-label="Supprimer la note" title="Supprimer la note"><svg><use href="#icon-trash"/></svg></button></div></div>
+        <div class="editor-content">
+          <p class="editor-date" id="note-date"></p>
+          <label class="sr-only" for="note-title">Titre de la note</label>
+          <input id="note-title" class="note-title" type="text" placeholder="Sans titre" maxlength="200" autocomplete="off">
+          <div class="editor-divider"></div>
+          <label class="sr-only" for="note-content">Contenu de la note</label>
+          <textarea id="note-content" class="note-content" placeholder="Commencez à écrire ici..."></textarea>
+        </div>
+        <div class="editor-bottom"><span id="word-count">0 mot</span><span>PRENEZ LE TEMPS D’ÉCRIRE <span class="bottom-sparkle">✳</span></span></div>
+      </section>
+    </main>
+  </div>
+</body>
+</html>
