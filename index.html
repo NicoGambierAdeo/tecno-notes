@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f8f7f4">
   <title>Tecno-notes — Vos notes, tout simplement</title>
-  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="styles.css?v=2">
   <script src="https://accounts.google.com/gsi/client" async></script>
-  <script src="app.js" defer></script>
+  <script src="app.js?v=2" defer></script>
   <script src="drive-backup.js" defer></script>
 </head>
 <body>
@@ -80,8 +80,23 @@
           <label class="sr-only" for="note-title">Titre de la note</label>
           <input id="note-title" class="note-title" type="text" placeholder="Sans titre" maxlength="200" autocomplete="off">
           <div class="editor-divider"></div>
-          <label class="sr-only" for="note-content">Contenu de la note</label>
-          <textarea id="note-content" class="note-content" placeholder="Commencez à écrire ici..."></textarea>
+          <div class="format-toolbar" role="toolbar" aria-label="Mise en forme du texte">
+            <label class="sr-only" for="font-size">Taille de la police</label>
+            <select id="font-size" aria-label="Taille de la police">
+              <option value="">Taille</option>
+              <option value="1">12 px</option>
+              <option value="2">14 px</option>
+              <option value="3">16 px</option>
+              <option value="4">18 px</option>
+              <option value="5">24 px</option>
+              <option value="6">32 px</option>
+            </select>
+            <span class="format-separator" aria-hidden="true"></span>
+            <button type="button" data-format="bold" aria-label="Gras" title="Gras"><strong>G</strong></button>
+            <button type="button" data-format="italic" aria-label="Italique" title="Italique"><em>I</em></button>
+            <button type="button" data-format="highlight" aria-label="Surligner en jaune" title="Surligner en jaune"><span class="highlight-icon">S</span></button>
+          </div>
+          <div id="note-content" class="note-content" role="textbox" aria-label="Contenu de la note" aria-multiline="true" contenteditable="true" data-placeholder="Commencez à écrire ici..."></div>
         </div>
         <div class="editor-bottom"><span id="word-count">0 mot</span><span>PRENEZ LE TEMPS D’ÉCRIRE <span class="bottom-sparkle">✳</span></span></div>
       </section>

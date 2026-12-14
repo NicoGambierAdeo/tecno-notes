@@ -2,6 +2,8 @@
 
 Une application web de prise de notes sans compte ni serveur : créez, recherchez, modifiez et supprimez vos notes. Les modifications sont enregistrées automatiquement dans le stockage local du navigateur.
 
+Dans une note, sélectionnez du texte puis utilisez la barre d'édition pour changer sa taille, le mettre en gras ou en italique, ou le surligner. La mise en forme est incluse dans les sauvegardes. Le texte collé est inséré sans sa mise en forme d'origine.
+
 ## Utilisation
 
 Ouvrez `index.html` dans un navigateur récent, ou lancez un serveur statique depuis ce dossier, par exemple :

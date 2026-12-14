@@ -12,6 +12,7 @@ const saveStatus = $("#save-status");
 let notes = [];
 let selectedId = null;
 let storageAvailable = true;
+let savedSelection = null;
 
 function validNotes(value) {
   if (!Array.isArray(value)) return false;
@@ -19,12 +20,43 @@ function validNotes(value) {
   return value.every((note) => {
     if (!note || typeof note.id !== "string" || !note.id || ids.has(note.id) ||
         typeof note.title !== "string" || typeof note.content !== "string" ||
+        (note.html !== undefined && typeof note.html !== "string") ||
         !Number.isFinite(note.createdAt) || !Number.isFinite(note.updatedAt) ||
         !Number.isFinite(new Date(note.createdAt).getTime()) ||
         !Number.isFinite(new Date(note.updatedAt).getTime())) return false;
     ids.add(note.id);
     return true;
   });
+}
+
+function sanitizeHtml(html) {
+  const template = document.createElement("template");
+  template.innerHTML = html;
+  const allowed = new Set(["DIV", "P", "BR", "B", "STRONG", "I", "EM", "SPAN", "FONT"]);
+  const discarded = new Set(["SCRIPT", "STYLE", "IFRAME", "OBJECT", "EMBED", "SVG", "MATH"]);
+  function clean(node, parent) {
+    if (node.nodeType === Node.TEXT_NODE) {
+      parent.append(document.createTextNode(node.data));
+      return;
+    }
+    if (node.nodeType !== Node.ELEMENT_NODE || discarded.has(node.tagName)) return;
+    if (!allowed.has(node.tagName)) {
+      for (const child of node.childNodes) clean(child, parent);
+      return;
+    }
+    const element = document.createElement(node.tagName.toLowerCase());
+    if (node.tagName === "FONT" && /^[1-6]$/.test(node.getAttribute("size"))) {
+      element.setAttribute("size", node.getAttribute("size"));
+    }
+    if (node.style.backgroundColor === "rgb(255, 242, 168)") element.style.backgroundColor = "#fff2a8";
+    if (node.style.fontWeight === "bold") element.style.fontWeight = "bold";
+    if (node.style.fontStyle === "italic") element.style.fontStyle = "italic";
+    for (const child of node.childNodes) clean(child, element);
+    parent.append(element);
+  }
+  const result = document.createElement("div");
+  for (const child of template.content.childNodes) clean(child, result);
+  return result.innerHTML;
 }
 
 function newId() {
@@ -133,20 +165,22 @@ function renderList() {
 }
 
 function updateWordCount() {
-  const words = content.value.trim().match(/\S+/g);
+  const words = content.innerText.trim().match(/\S+/g);
   const count = words ? words.length : 0;
   $("#word-count").textContent = `${count} mot${count > 1 ? "s" : ""}`;
 }
 
 function render() {
   renderList();
+  savedSelection = null;
   const note = notes.find((item) => item.id === selectedId);
   $("#empty-state").hidden = Boolean(note);
   $("#editor").hidden = !note;
   app.classList.toggle("editing", Boolean(note));
   if (!note) return;
   title.value = note.title;
-  content.value = note.content;
+  if (typeof note.html === "string") content.innerHTML = sanitizeHtml(note.html);
+  else content.textContent = note.content;
   $("#note-date").textContent = `Créée le ${formatDate(note.createdAt, { day: "numeric", month: "long", year: "numeric" })}`;
   updateWordCount();
 }
@@ -155,7 +189,8 @@ function updateNote() {
   const note = notes.find((item) => item.id === selectedId);
   if (!note) return;
   note.title = title.value;
-  note.content = content.value;
+  note.content = content.innerText;
+  note.html = sanitizeHtml(content.innerHTML);
   note.updatedAt = Date.now();
   saveNotes();
   renderList();
@@ -216,6 +251,7 @@ function importBackup(backup, status) {
       byId.set(note.id, note);
       added++;
     } else if (existing.title !== note.title || existing.content !== note.content ||
+               (existing.html ?? null) !== (note.html ?? null) ||
                existing.createdAt !== note.createdAt || existing.updatedAt !== note.updatedAt) {
       let id;
       do { id = newId(); } while (byId.has(id));
@@ -243,8 +279,48 @@ function importBackup(backup, status) {
 $("#new-note").addEventListener("click", createNote);
 $("#empty-new-note").addEventListener("click", createNote);
 search.addEventListener("input", renderList);
+title.addEventListener("focus", () => { savedSelection = null; });
 title.addEventListener("input", updateNote);
 content.addEventListener("input", updateNote);
+content.addEventListener("paste", (event) => {
+  event.preventDefault();
+  document.execCommand("insertText", false, event.clipboardData.getData("text/plain"));
+});
+document.addEventListener("selectionchange", () => {
+  const selection = window.getSelection();
+  if (selection.rangeCount && content.contains(selection.anchorNode) && content.contains(selection.focusNode)) {
+    savedSelection = selection.getRangeAt(0).cloneRange();
+  }
+});
+function formatText(command, value = null) {
+  content.focus();
+  if (savedSelection && content.contains(savedSelection.commonAncestorContainer)) {
+    const selection = window.getSelection();
+    selection.removeAllRanges();
+    selection.addRange(savedSelection);
+  }
+  if (command === "hiliteColor" && document.queryCommandValue("backColor") === "rgb(255, 242, 168)") {
+    value = "transparent";
+  }
+  const succeeded = document.execCommand(command, false, value);
+  if (!succeeded) {
+    $("#save-status").textContent = "Mise en forme indisponible";
+    return;
+  }
+  const note = notes.find((item) => item.id === selectedId);
+  if (note && note.html !== sanitizeHtml(content.innerHTML)) updateNote();
+}
+document.querySelectorAll("[data-format]").forEach((button) => {
+  button.addEventListener("mousedown", (event) => event.preventDefault());
+  button.addEventListener("click", () => {
+    const format = button.dataset.format;
+    formatText(format === "highlight" ? "hiliteColor" : format, format === "highlight" ? "#fff2a8" : null);
+  });
+});
+$("#font-size").addEventListener("change", (event) => {
+  if (event.target.value) formatText("fontSize", event.target.value);
+  event.target.value = "";
+});
 $("#export-notes").addEventListener("click", exportNotes);
 $("#import-notes").addEventListener("click", () => $("#backup-file").click());
 $("#backup-file").addEventListener("change", async (event) => {
