@@ -86,6 +86,7 @@ function createNote() {
   search.value = "";
   saveNotes();
   render();
+  window.dispatchEvent(new Event("notes-changed"));
   title.focus();
 }
 
@@ -159,19 +160,20 @@ function updateNote() {
   saveNotes();
   renderList();
   updateWordCount();
+  window.dispatchEvent(new Event("notes-changed"));
 }
 
 function exportNotes() {
   const status = $("#backup-status");
   try {
-    const backup = { format: "tecno-notes", version: 1, exportedAt: new Date().toISOString(), notes };
+    const backup = makeBackup();
     const url = URL.createObjectURL(new Blob([JSON.stringify(backup, null, 2)], { type: "application/json" }));
     const link = document.createElement("a");
     link.href = url;
     link.download = `tecno-notes-${new Date().toISOString().slice(0, 10)}.json`;
     link.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
-    status.textContent = "Téléchargement lancé. Conservez le fichier en lieu sûr et copiez-le dans Google Drive si souhaité.";
+    status.textContent = "Téléchargement lancé. Conservez le fichier en lieu sûr.";
   } catch (error) {
     status.textContent = "Impossible de créer le fichier de sauvegarde.";
     console.error("Impossible d’exporter les notes :", error);
@@ -188,6 +190,14 @@ async function importNotes(file) {
     console.error("Impossible de lire la sauvegarde :", error);
     return;
   }
+  importBackup(backup, status);
+}
+
+function makeBackup() {
+  return { format: "tecno-notes", version: 1, exportedAt: new Date().toISOString(), notes };
+}
+
+function importBackup(backup, status) {
   if (!backup || backup.format !== "tecno-notes" || backup.version !== 1 || !validNotes(backup.notes)) {
     status.textContent = "Fichier de sauvegarde invalide. Vos notes n’ont pas été modifiées.";
     return;
@@ -227,6 +237,7 @@ async function importNotes(file) {
   warning.hidden = true;
   render();
   status.textContent = `${added} note${added > 1 ? "s" : ""} importée${added > 1 ? "s" : ""}. Les notes existantes ont été conservées.`;
+  if (added) window.dispatchEvent(new Event("notes-changed"));
 }
 
 $("#new-note").addEventListener("click", createNote);
@@ -251,6 +262,7 @@ $("#delete-note").addEventListener("click", () => {
   selectedId = null;
   saveNotes();
   render();
+  window.dispatchEvent(new Event("notes-changed"));
 });
 $("#back").addEventListener("click", () => {
   selectedId = null;
@@ -259,3 +271,8 @@ $("#back").addEventListener("click", () => {
 
 loadNotes();
 render();
+window.tecnoNotesBackup = {
+  create: makeBackup,
+  restore: (backup, status) => importBackup(backup, status),
+  canRead: () => storageAvailable
+};

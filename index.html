@@ -6,7 +6,9 @@
   <meta name="theme-color" content="#f8f7f4">
   <title>Tecno-notes — Vos notes, tout simplement</title>
   <link rel="stylesheet" href="styles.css">
+  <script src="https://accounts.google.com/gsi/client" async></script>
   <script src="app.js" defer></script>
+  <script src="drive-backup.js" defer></script>
 </head>
 <body>
   <svg class="icon-defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -42,11 +44,18 @@
       <div class="backup">
         <p class="list-heading">SAUVEGARDE DE VOS NOTES</p>
         <div class="backup-actions">
+          <button id="drive-connect" type="button">Connecter Google Drive</button>
+          <div id="drive-restore-controls" class="drive-restore" hidden>
+            <label for="drive-backups">Restaurer une sauvegarde Drive</label>
+            <select id="drive-backups"></select>
+            <button id="drive-restore" type="button" disabled>Importer cette sauvegarde</button>
+          </div>
           <button id="export-notes" type="button">Télécharger une sauvegarde</button>
           <button id="import-notes" type="button">Importer une sauvegarde</button>
           <input id="backup-file" class="sr-only" type="file" accept=".json,application/json" tabindex="-1">
         </div>
-        <p class="backup-help">Conservez le fichier en lieu sûr. Pour une copie en ligne, importez-le manuellement dans <a href="https://drive.google.com/drive/my-drive" target="_blank" rel="noopener noreferrer">Google Drive</a>. Aucune synchronisation automatique.</p>
+        <p id="drive-status" class="backup-status" role="status" aria-live="polite">Google Drive non connecté : sauvegarde en ligne inactive.</p>
+        <p class="backup-help">La sauvegarde automatique fonctionne lorsque l’application est ouverte et connectée. Reconnectez-vous si Google le demande. Les sauvegardes Drive conservent vos notes en clair dans votre compte.</p>
         <p id="backup-status" class="backup-status" role="status" aria-live="polite"></p>
       </div>
       <footer class="sidebar-footer"><div class="footer-icon"><svg><use href="#icon-check"/></svg></div><div><strong>Stockage local</strong><span>Enregistré sur cet appareil</span></div></footer>
@@ -65,7 +74,7 @@
       </section>
 
       <section id="editor" class="editor" aria-label="Éditeur de note" hidden>
-        <div class="editor-toolbar"><div class="editor-breadcrumb">MES NOTES <span>/</span> <strong>NOTE</strong></div><div class="editor-actions"><span id="save-status" class="save-status" role="status"><svg><use href="#icon-check"/></svg> Enregistré</span><button id="delete-note" class="icon-button" type="button" aria-label="Supprimer la note" title="Supprimer la note"><svg><use href="#icon-trash"/></svg></button></div></div>
+        <div class="editor-toolbar"><div class="editor-breadcrumb">MES NOTES <span>/</span> <strong>NOTE</strong></div><div class="editor-actions"><span id="drive-editor-status" class="save-status" role="status">Drive non connecté</span><span id="save-status" class="save-status" role="status"><svg><use href="#icon-check"/></svg> Enregistré</span><button id="delete-note" class="icon-button" type="button" aria-label="Supprimer la note" title="Supprimer la note"><svg><use href="#icon-trash"/></svg></button></div></div>
         <div class="editor-content">
           <p class="editor-date" id="note-date"></p>
           <label class="sr-only" for="note-title">Titre de la note</label>
